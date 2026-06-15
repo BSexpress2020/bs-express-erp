@@ -1,0 +1,437 @@
+<?php
+require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../includes/functions.php';
+require_once __DIR__ . '/../../includes/audit.php';
+
+use PhpOffice\PhpSpreadsheet\IOFactory;
+
+requireLogin();
+
+$page_title = 'นำเข้าจาก Quickwin';
+$pdo = getPDO();
+
+// ─── Column positions (Quickwin Excel, fixed) ─────────────────────────────────
+// J=Col10  ประเภท (เก็บเงินต้นทาง / เก็บเงินปลายทาง)
+// N=Col14  ผู้ส่ง — ใช้ group และ code
+// P=Col16  วิธีชำระ (CASH/PREPAID/TRANSFER/POSTPAID/CREDIT)
+// AA=Col27 ยอด COD จริง
+// AD=Col30 ยอดออเดอร์
+// AU=Col47 จังหวัดปลายทาง
+
+$BS9_PROVINCES = [
+    'กรุงเทพมหานคร','นนทบุรี','นครปฐม','ปทุมธานี',
+    'ชลบุรี','ราชบุรี','สมุทรสาคร','สมุทรปราการ','สมุทรสงคราม',
+];
+
+function qw_buildLookup(PDO $pdo): array {
+    $byCode = [];
+    $rows = $pdo->query(
+        'SELECT c.id, c.branch_code, c.branch_name, cap.rc_code
+         FROM customers c
+         LEFT JOIN customer_accounting_profiles cap ON cap.customer_id = c.id
+         ORDER BY c.id DESC'
+    )->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rows as $r) {
+        if (!empty($r['branch_code'])) $byCode[strtoupper(trim($r['branch_code']))] = $r;
+        if (!empty($r['rc_code']))     $byCode[strtoupper(trim($r['rc_code']))]     = $r;
+    }
+    return $byCode;
+}
+
+function qw_nextRecordNo(PDO $pdo): string {
+    $prefix = 'RP' . date('Ym');
+    $stmt = $pdo->prepare('SELECT record_no FROM journal_reconciliation WHERE record_no LIKE ? ORDER BY record_no DESC LIMIT 1');
+    $stmt->execute([$prefix . '%']);
+    $last = (string) $stmt->fetchColumn();
+    $next = $last ? ((int) substr($last, -4)) + 1 : 1;
+    return $prefix . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+}
+
+// ─── DC code → center_code mapping (Quickwin Column M → accounting_centers) ──
+// Exact DC codes mapped to their center_code
+$QW_EXACT_MAP = [
+    'DC0002' => 'BS-C5',  'DC0041' => 'BS-C5',
+    'DC0003' => 'BS-SBE',
+    'DC0007' => 'BS-NET', 'DC0008' => 'BS-NET', 'DC0010' => 'BS-NET',
+    'DC0013' => 'BS-NET', 'DC0018' => 'BS-NET', 'DC0024' => 'BS-NET',
+    'DC0034' => 'BS-NET',
+    'DC0051' => 'BS-L3',
+    'DC0043' => 'BS-CALL',
+    'DC0044' => 'BS-SD',
+    'DC0046' => 'BS-ONL',
+];
+// Prefix rules (checked if not found in exact map)
+$QW_PREFIX_MAP = [
+    'DP' => 'BS-DP',
+    'RC' => 'BS-PU',
+];
+
+function qw_mapDcToCenter(string $dcCode, array $exactMap, array $prefixMap): string {
+    $upper = strtoupper($dcCode);
+    if (isset($exactMap[$upper])) return $exactMap[$upper];
+    foreach ($prefixMap as $prefix => $centerCode) {
+        if (str_starts_with($upper, $prefix)) return $centerCode;
+    }
+    return '';
+}
+
+// ─── Load center lookup (center_code → id) ────────────────────────────────────
+$centerLookup = [];
+foreach ($pdo->query(
+    'SELECT id, center_code FROM accounting_centers WHERE status="active" AND deleted_at IS NULL'
+)->fetchAll(PDO::FETCH_ASSOC) as $c) {
+    $centerLookup[strtoupper(trim($c['center_code']))] = (int)$c['id'];
+}
+
+$csrfToken = generateCsrfToken();
+$error = '';
+
+// ─── Handle POST: parse + import in one step ──────────────────────────────────
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    do {
+        if (!isset($_POST['csrf_token']) || !verifyCsrfToken($_POST['csrf_token'])) {
+            $error = 'Session หมดอายุ กรุณาลองใหม่'; break;
+        }
+        if (!isset($_FILES['parcel_file']) || $_FILES['parcel_file']['error'] !== UPLOAD_ERR_OK) {
+            $error = 'กรุณาเลือกไฟล์ Excel'; break;
+        }
+
+        $itemDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $_POST['item_date'] ?? '') ? $_POST['item_date'] : date('Y-m-d');
+
+        $file = $_FILES['parcel_file'];
+        $ext  = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if (!in_array($ext, ['xls', 'xlsx'], true)) { $error = 'รองรับเฉพาะ .xls / .xlsx'; break; }
+        if ($file['size'] > 12 * 1024 * 1024)       { $error = 'ไฟล์ใหญ่เกิน 12 MB'; break; }
+
+        try {
+            // ── Parse Excel — group by [centerCode][senderCode] ───────────────
+            $sheet     = IOFactory::load($file['tmp_name'])->getActiveSheet();
+            $totalRows = $sheet->getHighestRow();
+            $byCode    = qw_buildLookup($pdo);
+            $grouped   = []; // $grouped[centerCode][senderCode] = [...data...]
+            $unmappedDc = []; // DC codes not found in mapping
+
+            for ($row = 2; $row <= $totalRows; $row++) {
+                $sender = trim((string)$sheet->getCell('N'.$row)->getValue());
+                if ($sender === '') continue;
+
+                $code = preg_match('/^([A-Z]+\d+)/i', $sender, $m) ? strtoupper($m[1]) : $sender;
+
+                // Column M → DC code → center_code via mapping table
+                $colM       = trim((string)$sheet->getCell('M'.$row)->getValue());
+                $dcCode     = preg_match('/^([A-Z]+\d+)/i', $colM, $cm) ? strtoupper($cm[1]) : '';
+                $centerCode = $dcCode !== '' ? qw_mapDcToCenter($dcCode, $QW_EXACT_MAP, $QW_PREFIX_MAP) : '';
+
+                if ($centerCode === '') {
+                    $unmappedDc[$dcCode ?: '(ว่าง)'] = true;
+                    continue; // skip rows with unknown DC code
+                }
+
+                $typeCol   = trim((string)$sheet->getCell('J'.$row)->getValue());
+                $payMethod = strtoupper(trim((string)$sheet->getCell('P'.$row)->getValue()));
+                $orderAmt  = (float)$sheet->getCell('AD'.$row)->getValue();
+                $codAmt    = (float)$sheet->getCell('AA'.$row)->getValue();
+                $province  = trim((string)$sheet->getCell('AU'.$row)->getValue());
+
+                $commAmt = (float)$sheet->getCell('AC'.$row)->getValue();
+
+                if (!isset($grouped[$centerCode][$code])) {
+                    $grouped[$centerCode][$code] = [
+                        'code'                 => $code,
+                        'first_sender'         => $sender,
+                        'first_col_m'          => $colM,   // column M ดิบ (DC code + ชื่อ)
+                        'origin_collect'       => 0.0,
+                        'dest_collect'         => 0.0,
+                        'cash_amount'          => 0.0,
+                        'cod_amount'           => 0.0,
+                        'promo_amount'         => 0.0,
+                        'credit_amount'        => 0.0,
+                        'transfer_2020'        => 0.0,
+                        'order_total'          => 0.0,
+                        'bs9_province_amount'  => 0.0,
+                        'other_province_amount'=> 0.0,
+                        'commission_amount'    => 0.0,
+                    ];
+                }
+
+                $grouped[$centerCode][$code]['order_total']       += $orderAmt;
+                $grouped[$centerCode][$code]['commission_amount'] += $commAmt;
+
+                if ($province !== '') {
+                    if (in_array($province, $BS9_PROVINCES, true))
+                        $grouped[$centerCode][$code]['bs9_province_amount']   += $orderAmt;
+                    else
+                        $grouped[$centerCode][$code]['other_province_amount'] += $orderAmt;
+                }
+
+                $hasDir = str_contains($typeCol,'ต้นทาง') || str_contains($typeCol,'ปลายทาง');
+                if (str_contains($typeCol,'ต้นทาง'))        $grouped[$centerCode][$code]['origin_collect'] += $orderAmt;
+                elseif (str_contains($typeCol,'ปลายทาง'))   $grouped[$centerCode][$code]['dest_collect']   += $orderAmt;
+
+                switch ($payMethod) {
+                    case 'CASH': case 'PREPAID':
+                        $grouped[$centerCode][$code]['cash_amount'] += $orderAmt;
+                        if (!$hasDir) $grouped[$centerCode][$code]['origin_collect'] += $orderAmt;
+                        break;
+                    case 'TRANSFER':
+                        $grouped[$centerCode][$code]['transfer_2020'] += $orderAmt; break;
+                    case 'POSTPAID':
+                        $grouped[$centerCode][$code]['cod_amount'] += $codAmt;
+                        if (!$hasDir) $grouped[$centerCode][$code]['dest_collect'] += $orderAmt;
+                        break;
+                    case 'CREDIT':
+                        $grouped[$centerCode][$code]['credit_amount'] += $orderAmt; break;
+                }
+            }
+
+            if (empty($grouped)) {
+                $msg = 'ไม่พบข้อมูลในไฟล์ หรือ column ไม่ตรง (ต้องเป็น Excel จาก Quickwin)';
+                if (!empty($unmappedDc)) {
+                    $msg .= ' — DC code ที่ไม่รู้จัก: ' . implode(', ', array_keys($unmappedDc));
+                }
+                $error = $msg;
+                break;
+            }
+
+            // ── Validate: all center_codes from mapping must exist in accounting_centers ──
+            $missingCenters = [];
+            foreach (array_keys($grouped) as $cc) {
+                if (!isset($centerLookup[strtoupper($cc)])) {
+                    $missingCenters[] = $cc;
+                }
+            }
+            if (!empty($missingCenters)) {
+                $error = 'ไม่พบศูนย์รายงานในระบบ: ' . implode(', ', $missingCenters);
+                break;
+            }
+
+            // ── INSERT to DB — one journal_reconciliation per center ──────────
+            $pdo->beginTransaction();
+
+            $recStmt = $pdo->prepare(
+                'INSERT INTO journal_reconciliation_received
+                 (reconciliation_id, line_no, item_date, account_category, description, store_name,
+                  customer_id, amount, cash_amount, other_amount, cod_amount, promo_amount,
+                  credit_amount, transfer_2020, origin_collect, dest_collect,
+                  other_province_amount, bs9_province_amount, total_received, notes)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+            );
+            $payStmt = $pdo->prepare(
+                'INSERT INTO journal_reconciliation_payments
+                 (reconciliation_id, line_no, item_description, item_date, payee, payment_type,
+                  account_id, customer_id, amount, withholding_tax, total_paid, notes, payment_channel)
+                 VALUES (?,?,?,?,?,?,?,?,?,0,?,?,?)'
+            );
+            $insCust = $pdo->prepare(
+                "INSERT INTO customers (branch_code, branch_name, customer_group, entry_date, created_at)
+                 VALUES (?, ?, 'QW', ?, datetime('now'))"
+            );
+
+            $createdRecords = []; // ['record_no', 'center_code', 'count']
+            $totalRows2     = 0;
+
+            foreach ($grouped as $centerCode => $senderRows) {
+                $centerId = $centerLookup[strtoupper($centerCode)];
+                $recordNo = qw_nextRecordNo($pdo);
+
+                $pdo->prepare(
+                    'INSERT INTO journal_reconciliation (record_no, record_date, submitted_date, center_id, description, status, balance_difference, is_balanced, created_by, created_at)
+                     VALUES (?,?,?,?,?,?,0,0,?,datetime("now"))'
+                )->execute([$recordNo, $itemDate, $itemDate, $centerId,
+                            'นำเข้าจาก Quickwin ('.$file['name'].') สาขา '.$centerCode, 'draft',
+                            $_SESSION['user_id'] ?? null]);
+                $reconciliationId = (int) $pdo->lastInsertId();
+
+                $lineNo = 1;
+                foreach ($senderRows as $code => $data) {
+                    $ucCode = strtoupper($code);
+                    $cust   = $byCode[$ucCode] ?? null;
+                    $custId = $cust ? (int)$cust['id'] : 0;
+
+                    if ($custId <= 0) {
+                        $rawName = $data['first_sender'];
+                        $name    = preg_match('/^[A-Z]+\d+[-\s]+(.+)/i', $rawName, $nm) ? trim($nm[1]) : $rawName;
+                        $insCust->execute([$code, $name, $itemDate]);
+                        $custId = (int) $pdo->lastInsertId();
+                        $byCode[$ucCode] = ['id' => $custId, 'branch_name' => $name];
+                    }
+
+                    $rawDesc  = $data['first_sender'];
+                    $descCode = preg_match('/^([A-Z]+\d+)/i', $rawDesc, $dc) ? strtoupper($dc[1]) : '';
+                    $stripped = preg_match('/^[A-Z]+\d+[-\s]+(.+)/i', $rawDesc, $ds) ? trim(trim($ds[1],' -'),'()') : '';
+                    $desc     = $stripped !== '' ? ($descCode ?: $code).' ('.$stripped.')' : ($descCode ?: $code);
+
+                    // BS-NET: ใส่ column M (DC code + ชื่อสาขา) ใน account_category
+                    $accountCategory = '';
+                    if ($centerCode === 'BS-NET' && !empty($data['first_col_m'])) {
+                        $accountCategory = $data['first_col_m'];
+                    }
+
+                    $totalReceived = round($data['cash_amount'] + $data['promo_amount'] + $data['credit_amount'] + $data['transfer_2020'], 2);
+
+                    $recStmt->execute([
+                        $reconciliationId, $lineNo, $itemDate,
+                        $accountCategory, $desc, $desc, $custId,
+                        round($data['order_total'],          2),
+                        round($data['cash_amount'],           2), 0,
+                        round($data['cod_amount'],            2),
+                        round($data['promo_amount'],          2),
+                        round($data['credit_amount'],         2),
+                        round($data['transfer_2020'],         2),
+                        round($data['origin_collect'],        2),
+                        round($data['dest_collect'],          2),
+                        round($data['other_province_amount'], 2),
+                        round($data['bs9_province_amount'],   2),
+                        $totalReceived, $code,
+                    ]);
+                    $lineNo++;
+                }
+
+                // BS-NET: รวม commission ต่อ DC code (column M) แล้วสร้าง payment row อันเดียวต่อสาขา
+                $payLineNo = 1;
+                if ($centerCode === 'BS-NET') {
+                    $commByDc = []; // dcCode → ['desc' => ..., 'total' => ...]
+                    foreach ($senderRows as $code => $data) {
+                        $commAmt  = $data['commission_amount']; // ไม่ round ก่อน เพื่อให้ accumulate ถูก
+                        $colMDesc = !empty($data['first_col_m']) ? $data['first_col_m'] : $code;
+                        $dcKey    = preg_match('/^([A-Z]+\d+)/i', $colMDesc, $mc) ? strtoupper($mc[1]) : $colMDesc;
+                        if (!isset($commByDc[$dcKey])) {
+                            $commByDc[$dcKey] = ['desc' => $colMDesc, 'total' => 0.0];
+                        }
+                        $commByDc[$dcKey]['total'] += $commAmt;
+                    }
+                    foreach ($commByDc as $dcKey => $commData) {
+                        $total = round($commData['total'], 2);
+                        if ($total <= 0) continue;
+                        $payStmt->execute([
+                            $reconciliationId, $payLineNo,
+                            $commData['desc'],
+                            $itemDate, '',
+                            '2.3ค่าชิ้นเครือข่าย รับ 9 จังหวัด BS',
+                            null, null,
+                            $total, $total, '', 'cash',
+                        ]);
+                        $payLineNo++;
+                    }
+                }
+
+                $count = $lineNo - 1;
+                $createdRecords[] = ['record_no' => $recordNo, 'center_code' => $centerCode, 'count' => $count];
+                $totalRows2      += $count;
+                logActivity('create', 'journal', $reconciliationId,
+                    "นำเข้า Quickwin {$recordNo} สาขา {$centerCode} จำนวน {$count} รายการ จากไฟล์ {$file['name']}");
+            }
+
+            $pdo->commit();
+
+            // Build flash message
+            $parts = array_map(fn($r) => "{$r['center_code']} ({$r['record_no']}: {$r['count']} รายการ)", $createdRecords);
+            $_SESSION['flash_success'] = "นำเข้าสำเร็จ! " . count($createdRecords) . " สาขา / {$totalRows2} รายการ — " . implode(', ', $parts);
+            header('Location: ' . BASE_URL . 'pages/accounting/daily_cashflow.php');
+            exit;
+
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $error = 'เกิดข้อผิดพลาด: ' . $e->getMessage();
+        }
+    } while (false);
+}
+?>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><?= htmlspecialchars($page_title) ?> - ระบบบัญชี</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="<?= BASE_URL ?>css/style.php">
+<style>
+.qw-page { padding: 1.5rem 1.25rem; max-width: 680px; }
+.qw-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); overflow: hidden; }
+.qw-card-head { padding: .85rem 1.25rem; border-bottom: 1px solid var(--border-color); font-weight: 700; display:flex; align-items:center; gap:.5rem; font-size:.95rem; }
+.qw-card-body { padding: 1.25rem; display:flex; flex-direction:column; gap: 1rem; }
+.qw-fg { display:flex; flex-direction:column; gap:.3rem; }
+.qw-fg label { font-size:.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px; }
+.qw-fg input, .qw-fg select { border:1.5px solid var(--border-color); border-radius:7px; padding:.5rem .8rem; font-size:.92rem; background:var(--bg-card); color:var(--text-primary); height:40px; outline:none; width:100%; box-sizing:border-box; }
+.qw-fg input:focus, .qw-fg select:focus { border-color: var(--primary-color); }
+.qw-fg-file input { height:auto; padding:.5rem; }
+.qw-row { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+.upload-btn { width:100%; padding:.7rem; font-size:1rem; font-weight:700; display:flex; align-items:center; justify-content:center; gap:.5rem; }
+.qw-alert-err { background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:.75rem 1rem; color:#991b1b; font-size:.9rem; margin-bottom:1rem; }
+.qw-hint { font-size:.78rem; color:var(--text-muted); background:var(--bg-hover); border-radius:7px; padding:.6rem .85rem; }
+.page-head { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:1.25rem; }
+.page-head h1 { margin:0; font-size:1.55rem; font-weight:800; }
+</style>
+</head>
+<body>
+<?php include __DIR__ . '/../../includes/_navbar.php'; ?>
+<?php include __DIR__ . '/../../includes/_accounting_nav.php'; ?>
+<div class="main-content-pusher" id="mainContentPusher">
+<main class="qw-page">
+
+<div class="page-head">
+    <div>
+        <div style="font-size:.8rem; color:var(--text-muted); margin-bottom:.2rem;">
+            <i class="fas fa-file-excel" style="color:#16a34a"></i> ระบบบัญชี
+        </div>
+        <h1>นำเข้าจาก Quickwin</h1>
+    </div>
+    <a href="<?= BASE_URL ?>pages/accounting/daily_cashflow.php" class="btn btn-sm btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> กลับ
+    </a>
+</div>
+
+<?php if ($error): ?>
+<div class="qw-alert-err"><i class="fas fa-exclamation-circle"></i> <?= htmlspecialchars($error) ?></div>
+<?php endif; ?>
+
+<form method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
+    <div class="qw-card">
+        <div class="qw-card-head">
+            <i class="fas fa-file-excel" style="color:#16a34a"></i> เลือกไฟล์ Excel จาก Quickwin
+        </div>
+        <div class="qw-card-body">
+
+            <div class="qw-fg qw-fg-file">
+                <label>ไฟล์ Excel (.xls, .xlsx)</label>
+                <input type="file" name="parcel_file" accept=".xls,.xlsx" required
+                       onchange="this.nextElementSibling.textContent = this.files[0]?.name || ''">
+                <span style="font-size:.8rem; color:var(--text-muted); margin-top:.15rem;"></span>
+            </div>
+
+            <div class="qw-fg">
+                <label>วันที่รายการ</label>
+                <input type="date" name="item_date" value="<?= date('Y-m-d') ?>" required>
+            </div>
+
+            <div class="qw-hint">
+                <i class="fas fa-info-circle"></i>
+                ระบบจะอ่านสาขาจาก Column M ของ Quickwin โดยอัตโนมัติ และสร้างรายการแยกตามสาขา
+                &nbsp;—&nbsp; จับกลุ่มตามผู้ส่ง (Column N) แยกยอด ต้นทาง/ปลายทาง/เงินสด/โอน/COD
+                &nbsp;—&nbsp; ลูกค้าที่ไม่พบในระบบจะถูกสร้างใหม่อัตโนมัติ
+            </div>
+
+            <button type="submit" class="btn btn-primary upload-btn">
+                <i class="fas fa-file-import"></i> อัปโหลดและนำเข้า
+            </button>
+
+        </div>
+    </div>
+</form>
+
+</main>
+<?php include __DIR__ . '/../../includes/_footer.php'; ?>
+</div>
+
+<script>
+// Show spinner on submit
+document.querySelector('form').addEventListener('submit', function() {
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> กำลังประมวลผล...';
+});
+</script>
+</body>
+</html>

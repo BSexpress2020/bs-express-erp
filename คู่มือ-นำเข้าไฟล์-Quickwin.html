@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คู่มือนำเข้าไฟล์ Quickwin — BS Express</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Kanit', sans-serif; color: #1e293b; background: #f1f5f9; line-height: 1.5; }
+  .sheet { max-width: 800px; margin: 1rem auto; background: #fff; padding: 2rem 2.4rem; box-shadow: 0 2px 12px rgba(0,0,0,.1); }
+
+  .head { text-align: center; border-bottom: 4px solid #2563eb; padding-bottom: 1rem; margin-bottom: 1.4rem; }
+  .head .brand { color: #2563eb; font-weight: 800; font-size: 1.05rem; letter-spacing: .5px; }
+  .head h1 { font-size: 1.7rem; font-weight: 800; margin: .2rem 0; }
+  .head .sub { color: #64748b; font-size: .95rem; }
+  .who { display: inline-block; margin-top: .6rem; background: #dbeafe; color: #1e40af; font-weight: 600; font-size: .9rem; padding: .3rem 1rem; border-radius: 999px; }
+
+  .pre { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: 1.6rem; font-size: .95rem; }
+  .pre b { color: #92400e; }
+
+  .step { display: flex; gap: 1rem; margin-bottom: 1.5rem; page-break-inside: avoid; }
+  .num { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 800; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; }
+  .body { flex: 1; }
+  .body h2 { font-size: 1.18rem; font-weight: 700; margin-bottom: .5rem; }
+  .shot { border: 2px dashed #94a3b8; border-radius: 10px; background: #f8fafc; min-height: 150px; display: flex; align-items: center; justify-content: center; text-align: center; color: #94a3b8; font-size: .9rem; margin: .5rem 0 .7rem; padding: 1rem; }
+  .shot img { max-width: 100%; border-radius: 6px; display: block; }
+  .see, .do { font-size: .95rem; padding: .15rem 0; }
+  .see b { color: #0369a1; } .do b { color: #166534; }
+  .tag { display: inline-block; font-size: .8rem; font-weight: 700; padding: .12rem .55rem; border-radius: 6px; vertical-align: middle; }
+  .tag-green { background: #dcfce7; color: #166534; } .tag-blue { background: #dbeafe; color: #1e40af; }
+  .tag-gray { background: #e2e8f0; color: #475569; }
+
+  .note { background: #eff6ff; border-left: 4px solid #2563eb; padding: .8rem 1rem; border-radius: 0 8px 8px 0; font-size: .92rem; margin: 1.4rem 0; }
+  .warn { background: #fef2f2; border-left: 4px solid #dc2626; padding: .8rem 1rem; border-radius: 0 8px 8px 0; font-size: .92rem; margin: 1rem 0; }
+  .warn b { color: #b91c1c; }
+  .foot { text-align: center; color: #94a3b8; font-size: .82rem; border-top: 1px solid #e2e8f0; padding-top: .8rem; margin-top: 1.5rem; }
+
+  @media print {
+    body { background: #fff; }
+    .sheet { box-shadow: none; margin: 0; max-width: 100%; padding: 0; }
+    .shot { border-color: #cbd5e1; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="head">
+    <div class="brand">🚚 BS EXPRESS · ระบบบัญชี</div>
+    <h1>วิธีนำเข้าไฟล์ Quickwin</h1>
+    <div class="sub">สำหรับพนักงานสาขา / สายส่ง — อัปโหลดยอดรับ-จ่ายเข้าระบบ</div>
+    <div class="who">👤 ใครทำ: พนักงานสาขา/สาย (เช่น สาย 5)</div>
+  </div>
+
+  <div class="pre">
+    <b>📥 เตรียมก่อนเริ่ม:</b> เข้าโปรแกรม <b>Quickwin (QW)</b> → เมนู <b>รายการพัสดุ</b> →
+    กด <b>Download Excel</b> เก็บไฟล์ <code>.xlsx</code> ไว้ในเครื่อง (จำที่เก็บไฟล์ไว้ให้ดี)
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="step">
+    <div class="num">1</div>
+    <div class="body">
+      <h2>เปิดเมนูนำเข้าไฟล์</h2>
+      <div class="shot" data-slot="1">📷 รูปที่ 1 — หน้า "รับ-จ่ายรายวัน" ชี้ปุ่ม "นำเข้าไฟล์" บนแถบเมนูบน</div>
+      <div class="see">👁️ <b>จะเห็น:</b> หน้า <b>รับ-จ่ายรายวัน</b> มีแถบเมนูด้านบน</div>
+      <div class="do">👉 <b>ทำต่อ:</b> กดเมนู <span class="tag tag-gray">📥 นำเข้าไฟล์</span> (ด้านบน)</div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="step">
+    <div class="num">2</div>
+    <div class="body">
+      <h2>เลือกไฟล์ Excel + วันที่</h2>
+      <div class="shot" data-slot="2">📷 รูปที่ 2 — หน้า "นำเข้าจาก Quickwin" (ช่องเลือกไฟล์ + ช่องวันที่ + ปุ่มอัปโหลด)</div>
+      <div class="see">👁️ <b>จะเห็น:</b> การ์ด "เลือกไฟล์ Excel จาก Quickwin" มี 2 ช่อง</div>
+      <div class="do">👉 <b>ทำต่อ:</b> ① กด <b>เลือกไฟล์</b> → เลือกไฟล์ <code>.xlsx</code> ที่โหลดจาก QW &nbsp; ② เลือก <b>วันที่รายการ</b> ให้ตรงวันที่ทำงาน &nbsp; ③ กด <span class="tag tag-blue">⬆️ อัปโหลดและนำเข้า</span></div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="step">
+    <div class="num">3</div>
+    <div class="body">
+      <h2>ระบบประมวลผล แล้วแจ้งผล</h2>
+      <div class="shot" data-slot="3">📷 รูปที่ 3 — แถบข้อความสีเขียว "นำเข้าสำเร็จ! X สาขา / Y รายการ"</div>
+      <div class="see">👁️ <b>จะเห็น:</b> ปุ่มขึ้น "กำลังประมวลผล…" สักครู่ แล้วเด้งกลับหน้า รับ-จ่ายรายวัน พร้อมแถบเขียว <b>"นำเข้าสำเร็จ! … สาขา / … รายการ"</b></div>
+      <div class="do">👉 <b>ทำต่อ:</b> ระบบ <b>แยกรายการตามสาขา/สายให้อัตโนมัติ</b> — ไม่ต้องกรอกเอง</div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="step">
+    <div class="num">4</div>
+    <div class="body">
+      <h2>ตรวจรายการที่นำเข้า</h2>
+      <div class="shot" data-slot="4">📷 รูปที่ 4 — การ์ดรายการแยกตามสาขา (เช่น BS-L3 / สาย 5) กดลูกศร ▶ ขยายดูรายการข้างใน</div>
+      <div class="see">👁️ <b>จะเห็น:</b> รายการมาเป็น <b>การ์ดแยกตามสาขา/สาย</b> แต่ละการ์ดบอกยอดรวม รับ/จ่าย/คงเหลือ</div>
+      <div class="do">👉 <b>ทำต่อ:</b> กดลูกศร <b>▶</b> เพื่อขยายดูรายการข้างใน → <b>ตรวจยอดให้ถูกต้องและสมดุล</b> (แก้/เพิ่ม/ลบได้ในขั้นนี้)</div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="step">
+    <div class="num">5</div>
+    <div class="body">
+      <h2>ส่งให้บัญชี</h2>
+      <div class="shot" data-slot="5">📷 รูปที่ 5 — หน้า "ส่ง-ตรวจ-ปิดยอด" ชี้ปุ่มสีเขียว "ส่งให้บัญชี" ในแถวใบร่าง</div>
+      <div class="see">👁️ <b>จะเห็น:</b> เปิดเมนู <b>ส่ง-ตรวจ-ปิดยอด</b> (แถบบน) → กดแท็บ <span class="tag tag-gray">🔵 ร่าง</span> หรือ <b>ทั้งหมด</b> จะเห็นใบที่นำเข้ามา</div>
+      <div class="do">👉 <b>ทำต่อ:</b> กด <span class="tag tag-blue">🔍 ตรวจ</span> ดูรายละเอียดให้ครบ แล้วกด <span class="tag tag-green">✈️ ส่งให้บัญชี</span> → ใบเปลี่ยนเป็น <span class="tag tag-green">🟢 ส่งแล้ว</span> = <b>จบงานของสาขา</b> (รอบัญชีตรวจ/ปิดยอด)</div>
+    </div>
+  </div>
+
+  <div class="warn">
+    <b>⚠️ จำไว้:</b> หลังกด "ส่งให้บัญชี" แล้ว <b>สาขาแก้/ลบเองไม่ได้</b> —
+    ถ้าต้องแก้ ต้องให้บัญชีกด "ดึงกลับ" ก่อน &nbsp;|&nbsp; ใบที่ <b>ปิดยอดแล้ว ลบไม่ได้ทุกคน</b>
+  </div>
+
+  <div class="note">
+    💡 <b>ถ้านำเข้าผิดไฟล์/ผิดวัน:</b> ลบรายการที่นำเข้าได้ทันที <u>ตราบใดที่ยังไม่ส่งให้บัญชี</u>
+    (ติ๊กเลือกรายการ → "ลบที่เลือก") แล้วนำเข้าใหม่
+  </div>
+
+  <div class="foot">
+    ระบบบัญชี BS Express • ทุกการนำเข้า/เปลี่ยนสถานะถูกบันทึกประวัติอัตโนมัติ (Audit Log) • อัปเดต 9 มิ.ย. 2569
+  </div>
+
+</div>
+</body>
+</html>

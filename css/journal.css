@@ -1,0 +1,486 @@
+:root {
+    color-scheme: normal;
+    --journal-bg: #f3f6fa;
+    --journal-card: #ffffff;
+    --journal-text: #1a2332;
+    --journal-muted: #6b7a95;
+    --journal-border: #e4e9f2;
+    --journal-input: #ffffff;
+    --journal-dark: #0f172a;
+    --journal-row-sep: #eef2f8;
+    --journal-head-bg: #f7f9fc;
+}
+[data-theme="dark"] {
+    --journal-bg: #121212;
+    --journal-card: #1e1e1e;
+    --journal-text: #e5e7eb;
+    --journal-muted: #a3a3a3;
+    --journal-border: #2d3340;
+    --journal-input: #252525;
+    --journal-row-sep: #252d3a;
+    --journal-head-bg: #1a1f2a;
+}
+body {
+    font-family: 'Kanit', sans-serif;
+    background: var(--journal-bg);
+    color: var(--journal-text);
+}
+#mainContentPusher {
+    background: var(--journal-bg);
+}
+.page-container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 1rem 1.25rem;
+    box-sizing: border-box;
+}
+.print-title { display: none; } /* legacy — replaced by .print-header */
+.no-print { }
+.journal-shell { display: grid; gap: 1rem; }
+.page-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1.25rem;
+    align-items: center;
+    background: var(--journal-card);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .07);
+}
+.page-header h1 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2vw, 2rem);
+    line-height: 1.1;
+}
+.eyebrow {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    color: var(--journal-muted);
+    font-size: .9rem;
+}
+.text-muted { color: var(--journal-muted); }
+.header-controls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(135px, 1fr));
+    gap: 0.75rem;
+    min-width: min(100%, 620px);
+}
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: .75rem;
+}
+.summary-card {
+    border-radius: .5rem;
+    padding: 1rem;
+    display: grid;
+    gap: .45rem;
+    min-height: 96px;
+    border: 0;
+    background: #fff;
+}
+.summary-card .title { font-size: .9rem; color: var(--journal-muted); }
+.summary-card strong { font-size: clamp(1.25rem, 1.6vw, 1.65rem); line-height: 1.1; color: var(--journal-text); }
+.summary-system { background: #f8fafc; }
+.summary-cash { background: #ecfdf5; }
+.summary-credit { background: #eff6ff; }
+.summary-income { background: #f0fdf4; }
+.summary-expense { background: #fef2f2; }
+.summary-balance { background: #fefce8; }
+.summary-balance.is-negative { box-shadow: inset 0 0 0 2px #fecaca; }
+.toolbar, .tabbar, .section-card, .history-card, .print-summary {
+    background: var(--journal-card);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .07);
+}
+.toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .75rem;
+    align-items: center;
+    padding: 1rem;
+}
+.toolbar-actions, .section-actions {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+.tabbar {
+    display: flex;
+    gap: .5rem;
+    padding: .5rem;
+}
+.tabbar .btn { flex: 1; }
+.section-card, .history-card { padding: 1rem; }
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.section-header h2 { margin: 0; font-size: 1.25rem; }
+.income-title { color: #15803d; }
+.expense-title { color: #b91c1c; }
+.table-responsive {
+    overflow: auto;
+    border: 1px solid var(--journal-border);
+    border-radius: 8px;
+}
+/* ──── Status Badge ──── */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.status-badge.draft     { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+.status-badge.submitted { background:#fefce8; color:#92400e; border:1px solid #fde68a; }
+.status-badge.closed    { background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; }
+.balance-ok   { font-size:.7rem; color:#166534; white-space:nowrap; }
+.balance-diff { font-size:.7rem; color:#b91c1c; white-space:nowrap; }
+
+.journal-table {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+}
+/* ──── receivedTable: number cols fixed, text cols ขยายอัตโนมัติ ──── */
+#receivedTable { min-width: 1680px; }
+#paymentTable  { min-width: 560px;  }
+.journal-table th.col-num { width: 32px; text-align: center; padding: .5rem .15rem; }
+.journal-table td.col-num { width: 32px; text-align: center; color: #dc2626; font-weight: 700; font-size: .8rem; padding: .5rem .15rem; white-space: nowrap; }
+.journal-table th.col-amt { width: 90px; }          /* 12 number cols × 90px = 1,080px */
+.journal-table td.col-amt { padding-left: .15rem; padding-right: .15rem; }
+.journal-table td.col-amt input[type="number"] { padding: .22rem .38rem; text-align: right; }
+.journal-table input[type="number"] { width: 100%; }
+/* fixed utility cols — text cols (2,3,4,19) ไม่กำหนด width → ขยายเต็มพื้นที่ที่เหลือ */
+#receivedTable th:nth-child(5),  #receivedTable td:nth-child(5)  { width: 112px; } /* วันที่ */
+#receivedTable th:nth-child(18), #receivedTable td:nth-child(18) { width: 96px;  } /* แนบไฟล์ */
+#receivedTable th:nth-child(19), #receivedTable td:nth-child(19) { width: 82px;  } /* หมายเหตุ */
+#receivedTable th:nth-child(20), #receivedTable td:nth-child(20) { width: 40px;  } /* ลบ */
+.journal-table th,
+.journal-table td {
+    padding: .46rem .52rem;
+    border-bottom: 1px solid var(--journal-row-sep);
+    text-align: left;
+    vertical-align: middle;
+}
+.journal-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--journal-head-bg);
+    z-index: 1;
+    color: var(--journal-muted);
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .055em;
+    border-bottom: 2px solid var(--journal-border);
+    white-space: nowrap;
+}
+.journal-table tbody tr:last-child td { border-bottom: 0; }
+.journal-table tbody tr:hover { background: #f7f9fc; }
+.form-control, .form-select, .journal-table input, .journal-table select, .journal-table textarea {
+    width: 100%;
+    min-height: 2.05rem;
+    padding: .35rem .6rem;
+    border: 1px solid #dde3ee;
+    border-radius: 6px;
+    background: var(--journal-input);
+    color: var(--journal-text);
+    font-family: inherit;
+    font-size: .875rem;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color .12s;
+}
+.form-control:focus, .form-select:focus, .journal-table input:focus { border-color: #6b7a95; box-shadow: 0 0 0 2px rgba(107,122,149,.15); }
+.journal-table input[type="file"] { min-width: 110px; padding: .3rem .4rem; font-size: .8rem; }
+.journal-table .text-right { text-align: right; }
+.journal-table .text-center { text-align: center; }
+.journal-table .compact { width: 130px; }
+.journal-summary-footer {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    padding: 1.25rem;
+}
+.journal-summary-footer .footer-card {
+    display: grid;
+    gap: .35rem;
+}
+.journal-summary-footer span { color: var(--journal-muted); font-size: .9rem; }
+.journal-summary-footer strong { font-size: 1.25rem; }
+.alert-negative, .alert-success {
+    border-radius: 1rem;
+    padding: 1rem;
+}
+.alert-negative { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.alert-success { background: #ecfdf5; border: 1px solid #bbf7d0; color: #047857; }
+.filter-panel {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(140px, 1fr)) auto;
+    gap: .75rem;
+    align-items: end;
+}
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    min-height: 2.2rem;
+    padding: .42rem .9rem;
+    font-weight: 600;
+    font-size: .875rem;
+    cursor: pointer;
+    color: inherit;
+    text-decoration: none;
+    transition: background .12s ease, box-shadow .12s ease;
+}
+.btn:hover { box-shadow: 0 2px 6px rgba(15,23,42,.12); }
+.btn-primary { background: #0f172a; color: #fff; }
+.btn-secondary { background: var(--journal-card); color: var(--journal-text); border-color: var(--journal-border); }
+.btn-success { background: #16a34a; color: #fff; }
+.btn-danger { background: #dc2626; color: #fff; }
+.btn-ghost { background: transparent; color: #475569; }
+.btn-active { background: #0f172a; color: #fff; }
+.btn-icon { width: 2.5rem; padding: 0; }
+[data-tab-panel].is-hidden { display: none; }
+.history-card { margin-top: .5rem; }
+/* ── print header (hidden on screen) ── */
+.print-header { display: none; }
+@media print {
+    @page { size: A4 landscape; margin: 7mm 6mm; }
+    body { background: #fff !important; color: #000 !important; font-family: 'Kanit', sans-serif !important; }
+
+    /* ── hide screen-only chrome ── */
+    .no-print, .print-hide,
+    .navbar, nav,
+    .page-header, .summary-grid, .toolbar, .tabbar,
+    .history-card, .section-actions,
+    [data-tab-panel="cash"] { display: none !important; }
+
+    /* ── หัวเรื่องพิมพ์ ── */
+    .print-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2.5px solid #222;
+        padding-bottom: 5px;
+        margin-bottom: 8px;
+    }
+    .print-header .ph-left  { text-align: left; }
+    .print-header .ph-right { text-align: right; }
+    .print-header .ph-company   { font-size: 8pt; color: #666; margin-bottom: 1px; }
+    .print-header .ph-title     { font-size: 14pt; font-weight: 700; color: #111; line-height: 1.2; }
+    .print-header .ph-meta      { font-size: 8pt; color: #555; margin-top: 2px; }
+    .print-header .ph-meta-date { font-size: 10.5pt; font-weight: 700; color: #111; }
+    .print-header .ph-rec-no    { font-size: 8pt; color: #555; margin-top: 2px; }
+
+    /* ── layout ── */
+    .page-container { max-width: none !important; padding: 0 !important; }
+    .journal-shell  { display: block !important; }
+
+    /* สองแผงเคียงกัน — ใช้ % เพื่อไม่ให้ล้นขอบ */
+    .print-layout {
+        display: flex !important;
+        gap: 3px;
+        align-items: flex-start;
+        width: 100%;
+    }
+    [data-tab-panel="income"] {
+        flex: 0 0 62%;
+        width: 62%;
+        min-width: 0;
+        overflow: hidden;
+    }
+    [data-tab-panel="expense"] {
+        flex: 0 0 calc(38% - 3px);
+        width: calc(38% - 3px);
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    /* ── section cards ── */
+    .section-card {
+        box-shadow: none !important;
+        border: 1px solid #888 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin-bottom: 6px !important;
+        background: #fff !important;
+    }
+    .section-header {
+        border-bottom: 1.5px solid #888 !important;
+        padding: 2px 6px !important;
+        margin-bottom: 0 !important;
+        background: #dee4ec !important;
+    }
+    .section-header h2 {
+        font-size: 8.5pt !important;
+        font-weight: 700 !important;
+        margin: 0 !important;
+    }
+    .income-title  { color: #155724 !important; }
+    .expense-title { color: #721c24 !important; }
+
+    /* ── ตาราง ── */
+    .table-responsive {
+        overflow: visible !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+    }
+    .journal-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        border-collapse: collapse !important;
+        font-size: 7.5pt !important;
+        table-layout: auto;
+    }
+    .journal-table th {
+        background: #e4e8ee !important;
+        color: #000 !important;
+        font-weight: 700 !important;
+        border: 1px solid #888 !important;
+        padding: 2px 3px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        position: static !important;
+        font-size: 7.5pt !important;
+        line-height: 1.2 !important;
+    }
+    /* สีหัวคอลัมน์กลุ่มรับเงิน
+       (นับ th ทั้งหมดในแถว รวมถึงที่ซ่อน: #=1, หมวด=2, รายละเอียด=3, ลูกค้า=4, วันที่=5)
+       6=ยอดในระบบ, 7-8=ต้นทาง/ปลายทาง, 9=รับเงินสด, 10-12=อื่น/COD/โปร, 13-14=เครดิต/โอน, 15=รวม */
+    #receivedTable th:nth-child(6)  { background: #c8e6c9 !important; } /* ยอดในระบบ */
+    #receivedTable th:nth-child(7),
+    #receivedTable th:nth-child(8)  { background: #fff9c4 !important; } /* ต้นทาง/ปลายทาง */
+    #receivedTable th:nth-child(9)  { background: #bbdefb !important; } /* รับเงินสด */
+    #receivedTable th:nth-child(13),
+    #receivedTable th:nth-child(14) { background: #f8d7da !important; } /* เครดิต/โอน */
+    #receivedTable th:nth-child(15) { background: #a5d6a7 !important; } /* รวมรับเงิน */
+    /* สีหัวคอลัมน์กลุ่มจ่ายเงิน
+       (#=1, ประเภท=2, รายการ=3, วันที่=4, จำนวน=5, หัก ณ=6, รวมจ่าย=7) */
+    #paymentTable th:nth-child(5)   { background: #fff9c4 !important; } /* จำนวนเงิน */
+    #paymentTable th:nth-child(6)   { background: #fce4d4 !important; } /* หัก ณ ที่จ่าย */
+    #paymentTable th:nth-child(7)   { background: #ffcc80 !important; } /* รวมจ่าย */
+
+    .journal-table td {
+        border: 1px solid #bbb !important;
+        padding: 1px 3px !important;
+        vertical-align: middle !important;
+        font-size: 7.5pt !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 0;
+    }
+    .journal-table th {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 0;
+    }
+    .journal-table input,
+    .journal-table select,
+    .journal-table textarea {
+        border: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+        width: 100% !important;
+        text-align: inherit !important;
+        font-size: 7.5pt !important;
+        font-family: 'Kanit', sans-serif !important;
+        color: #000 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    /* zebra stripe */
+    .journal-table tbody tr:nth-child(even) td { background: #f7f9fc !important; }
+    /* total rows */
+    tr#received-total-row td,
+    tr#payment-total-row td {
+        background: #d8e0ec !important;
+        font-weight: 700 !important;
+        border-top: 2px solid #555 !important;
+        font-size: 8pt !important;
+    }
+
+    /* ── แก้หน้าว่าง: ลบ min-height: 100vh จาก main-content-pusher ── */
+    html, body,
+    .main-content-pusher, #mainContentPusher {
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+    /* ── ซ่อนลูกศร dropdown ในตาราง ── */
+    .journal-table select {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+    }
+    /* ── ซ่อนปุ่มและ flex wrapper ในคอลัมน์ประเภทจ่าย ── */
+    #paymentTable .del-custom-type { display: none !important; }
+    #paymentTable td > div[style*="flex"] { display: block !important; }
+    /* ── ซ่อนคอลัมน์พิเศษในหน้าพิมพ์ ── */
+    .col-print-hide { display: none !important; }
+    /* ── ตารางในแต่ละแผงให้เต็มความกว้าง ── */
+    [data-tab-panel="income"]  .journal-table,
+    [data-tab-panel="expense"] .journal-table { width: 100% !important; table-layout: fixed; }
+
+    /* ── สรุปท้ายหน้า ── */
+    .journal-summary-footer.print-summary {
+        display: flex !important;
+        border: 2px solid #555 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin-top: 6px !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+    .footer-card {
+        flex: 1 1 auto !important;
+        border: 0 !important;
+        border-right: 1px solid #bbb !important;
+        border-radius: 0 !important;
+        padding: 4px 5px !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        text-align: center !important;
+    }
+    .footer-card:last-child { border-right: 0 !important; }
+    .footer-card span   { font-size: 7pt !important; display: block !important; color: #444 !important; margin-bottom: 1px !important; }
+    .footer-card strong { font-size: 10pt !important; display: block !important; }
+    .footer-card.balance { background: #fefce8 !important; }
+}
+.main-content-pusher > .page-container {
+    flex: 1;
+}
+@media (min-width: 1400px) {
+    .summary-grid { grid-template-columns: repeat(6, minmax(160px, 1fr)); }
+}
+@media (max-width: 1100px) {
+    .summary-grid, .journal-summary-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .page-header, .toolbar, .filter-panel { grid-template-columns: 1fr; }
+    .header-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+    .toolbar-actions { justify-content: flex-start; }
+}
+@media (max-width: 680px) {
+    .page-container { padding: .75rem; }
+    .summary-grid, .journal-summary-footer, .header-controls { grid-template-columns: 1fr; }
+    .page-header { grid-template-columns: 1fr; }
+    .tabbar { overflow-x: auto; }
+}

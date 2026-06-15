@@ -1,0 +1,28 @@
+services:
+  web:
+    build: .
+    container_name: pj02_web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./database:/var/www/html/database
+      - ./uploads:/var/www/html/uploads
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Bangkok
+
+  pocketbase:
+    image: ghcr.io/muchobien/pocketbase:latest
+    container_name: pj02_pocketbase
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./pocketbase/pb_data:/pb_data
+      - ./pocketbase/pb_public:/pb_public
+      - ./pocketbase/pb_hooks:/pb_hooks
+      - ./pocketbase/pb_migrations:/pb_migrations
+    restart: unless-stopped
+    environment:
+      PB_HOST: 0.0.0.0
+      PB_PORT: 8090
+      TZ: Asia/Bangkok

@@ -1,0 +1,9 @@
+# database/.htaccess
+# ห้ามเข้าถึงไฟล์ในโฟลเดอร์นี้ผ่านเว็บ (ฐานข้อมูล/สำรอง) — แอปอ่านผ่าน filesystem ไม่ใช่ HTTP
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

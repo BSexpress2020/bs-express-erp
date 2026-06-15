@@ -1,0 +1,3 @@
+# migrations/.htaccess
+# Restrict direct public access to migration scripts
+Deny from all

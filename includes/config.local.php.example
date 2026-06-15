@@ -1,0 +1,28 @@
+<?php
+// includes/config.local.php.example
+// คัดลอกไฟล์นี้เป็น config.local.php แล้วใส่ค่าจริง
+// ห้าม commit config.local.php ขึ้น git
+
+// --- API Keys ---
+define('GEMINI_API_KEY', 'ใส่ API Key ของคุณที่นี่');
+
+// --- Database Configuration ---
+// เลือกระหว่าง 'sqlite' หรือ 'mysql'
+define('DB_TYPE', 'sqlite');
+
+// --- ตำแหน่งไฟล์ฐานข้อมูล SQLite (สำคัญด้านความปลอดภัย) ---
+// บน PRODUCTION (Synology/nginx) ต้องวางไฟล์ .sqlite ไว้ "นอก web root"
+// เพราะ .htaccess บล็อกการโหลดไฟล์ผ่านเว็บไม่ได้บน nginx
+// ตัวอย่าง (เว็บอยู่ที่ /volume1/web/bs-admin → วาง DB ไว้นอกโฟลเดอร์ web):
+// define('DB_PATH', '/volume1/bs-admin-data/app_database.sqlite');
+//
+// ถ้าไม่กำหนด DB_PATH ที่นี่ ระบบจะใช้ env var DB_PATH หรือ
+// ค่า default ในโปรเจกต์ (database/app_database.sqlite) ซึ่งเหมาะกับ dev เท่านั้น
+
+// สำหรับ MySQL:
+// define('DB_TYPE', 'mysql');
+// define('DB_HOST', '127.0.0.1');
+// define('DB_NAME', 'bs_admin');
+// define('DB_USER', 'root');
+// define('DB_PASS', '');
+// define('DB_CHARSET', 'utf8mb4');

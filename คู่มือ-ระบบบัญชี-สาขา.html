@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คู่มือระบบบัญชี — พนักงานสาขา / สายส่ง · BS Express</title>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Kanit',sans-serif; color:#1e293b; background:#f1f5f9; line-height:1.55; }
+.sheet { max-width:820px; margin:1.2rem auto; background:#fff; padding:2rem 2.4rem; box-shadow:0 2px 14px rgba(0,0,0,.1); }
+
+/* header */
+.head { text-align:center; border-bottom:4px solid #2563eb; padding-bottom:1rem; margin-bottom:1.6rem; }
+.head .brand { color:#2563eb; font-weight:800; font-size:1.05rem; letter-spacing:.5px; }
+.head h1 { font-size:1.72rem; font-weight:800; margin:.2rem 0; }
+.head .sub { color:#64748b; font-size:.95rem; }
+.who { display:inline-block; margin-top:.6rem; background:#dbeafe; color:#1e40af; font-weight:600; font-size:.9rem; padding:.3rem 1rem; border-radius:999px; }
+
+/* pre-req box */
+.pre { background:#fffbeb; border:1.5px solid #fde68a; border-radius:10px; padding:.9rem 1.1rem; margin-bottom:1.8rem; font-size:.95rem; }
+.pre b { color:#92400e; }
+
+/* section heading */
+.section-title { font-size:1.15rem; font-weight:800; color:#1e40af; border-left:5px solid #2563eb; padding-left:.7rem; margin:2rem 0 1.1rem; }
+
+/* step */
+.step { display:flex; gap:1rem; margin-bottom:1.6rem; page-break-inside:avoid; }
+.num  { flex-shrink:0; width:44px; height:44px; border-radius:50%; background:#2563eb; color:#fff; font-weight:800; font-size:1.3rem; display:flex; align-items:center; justify-content:center; }
+.num.green { background:#16a34a; }
+.num.orange { background:#d97706; }
+.body { flex:1; }
+.body h2 { font-size:1.15rem; font-weight:700; margin-bottom:.45rem; }
+.shot { border:2px dashed #94a3b8; border-radius:10px; background:#f8fafc; min-height:140px; display:flex; align-items:center; justify-content:center; text-align:center; color:#94a3b8; font-size:.88rem; margin:.5rem 0 .7rem; padding:1rem; }
+.shot img { max-width:100%; border-radius:8px; display:block; }
+.see, .do { font-size:.95rem; padding:.15rem 0; }
+.see b { color:#0369a1; }
+.do  b { color:#166534; }
+
+/* tags */
+.tag { display:inline-block; font-size:.8rem; font-weight:700; padding:.12rem .55rem; border-radius:6px; vertical-align:middle; }
+.tag-green  { background:#dcfce7; color:#166534; }
+.tag-blue   { background:#dbeafe; color:#1e40af; }
+.tag-gray   { background:#e2e8f0; color:#475569; }
+.tag-yellow { background:#fef9c3; color:#92400e; }
+.tag-red    { background:#fee2e2; color:#991b1b; }
+.tag-orange { background:#ffedd5; color:#9a3412; }
+
+/* status badges */
+.st-draft     { display:inline-flex; align-items:center; gap:.28rem; padding:.18rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; background:#f3f4f6; color:#374151; }
+.st-submitted { display:inline-flex; align-items:center; gap:.28rem; padding:.18rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; background:#dcfce7; color:#166534; }
+.st-returned  { display:inline-flex; align-items:center; gap:.28rem; padding:.18rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; background:#ffedd5; color:#9a3412; }
+.st-closed    { display:inline-flex; align-items:center; gap:.28rem; padding:.18rem .6rem; border-radius:999px; font-size:.8rem; font-weight:700; background:#dbeafe; color:#1e40af; }
+
+/* button mock */
+.btn-mock { display:inline-flex; align-items:center; gap:.3rem; padding:.3rem .8rem; border-radius:6px; font-size:.85rem; font-weight:700; border:none; cursor:default; }
+.btn-green  { background:#16a34a; color:#fff; }
+.btn-blue   { background:#2563eb; color:#fff; }
+.btn-gray   { background:#64748b; color:#fff; }
+.btn-yellow { background:#d97706; color:#fff; }
+
+/* note / warn */
+.note { background:#eff6ff; border-left:4px solid #2563eb; padding:.8rem 1rem; border-radius:0 8px 8px 0; font-size:.92rem; margin:1.2rem 0; }
+.warn { background:#fef2f2; border-left:4px solid #dc2626; padding:.8rem 1rem; border-radius:0 8px 8px 0; font-size:.92rem; margin:1rem 0; }
+.warn b { color:#b91c1c; }
+.tip  { background:#f0fdf4; border-left:4px solid #16a34a; padding:.8rem 1rem; border-radius:0 8px 8px 0; font-size:.92rem; margin:1rem 0; }
+
+/* status flow diagram */
+.flow { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap; margin:1rem 0; }
+.flow-arrow { color:#94a3b8; font-size:1.1rem; }
+
+/* table */
+.simple-table { width:100%; border-collapse:collapse; font-size:.88rem; margin:.75rem 0; }
+.simple-table th, .simple-table td { padding:.55rem .75rem; border:1px solid #e2e8f0; }
+.simple-table th { background:#f8fafc; font-weight:700; }
+
+/* footer */
+.foot { text-align:center; color:#94a3b8; font-size:.82rem; border-top:1px solid #e2e8f0; padding-top:.8rem; margin-top:1.8rem; }
+
+/* divider */
+.divider { border:none; border-top:1px dashed #e2e8f0; margin:1.8rem 0; }
+
+@media print {
+  body  { background:#fff; }
+  .sheet { box-shadow:none; margin:0; max-width:100%; padding:0; }
+  .shot { border-color:#cbd5e1; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- ───── หัว ───── -->
+<div class="head">
+  <div class="brand">🚚 BS EXPRESS · ระบบบัญชี</div>
+  <h1>วิธีใช้ระบบบัญชีรับ-จ่าย</h1>
+  <div class="sub">สำหรับพนักงานสาขา / สายส่ง — บันทึก ส่ง และติดตามสถานะ</div>
+  <div class="who">👤 ใครทำ: พนักงานสาขา / สายส่ง (เช่น saka01)</div>
+</div>
+
+<div class="pre">
+  <b>📋 งานของสาขา มี 3 ขั้นเท่านั้น:</b><br>
+  <strong>1) บันทึก</strong> ยอดรับ-จ่ายประจำวัน →
+  <strong>2) ส่งให้บัญชี</strong> เพื่อตรวจสอบ →
+  <strong>3) ติดตามสถานะ</strong> ว่าผ่านหรือต้องแก้ไข<br>
+  <span style="color:#64748b;font-size:.88rem;">การปิดยอด งบการเงิน และผังบัญชีเป็นงานของทีมบัญชี ไม่ต้องยุ่ง</span>
+</div>
+
+<!-- ───── ภาพรวมสถานะ ───── -->
+<div class="section-title">🔄 สถานะเอกสารที่ต้องรู้</div>
+<div class="flow">
+  <span class="st-draft">✏️ ร่าง</span>
+  <span class="flow-arrow">→ ส่งให้บัญชี →</span>
+  <span class="st-submitted">✅ ส่งแล้ว</span>
+  <span class="flow-arrow">→ บัญชีตรวจ →</span>
+  <span class="st-closed">🔒 ปิดยอด</span>
+</div>
+<div class="flow" style="margin-top:.3rem;">
+  <span style="font-size:.85rem;color:#64748b;">ถ้าบัญชีพบปัญหา:</span>
+  <span class="st-submitted" style="margin-left:.4rem;">✅ ส่งแล้ว</span>
+  <span class="flow-arrow">→ ดึงกลับ →</span>
+  <span class="st-returned">↩️ ดึงกลับ</span>
+  <span class="flow-arrow">→ แก้ไข → ส่งใหม่ →</span>
+  <span class="st-submitted">✅ ส่งแล้ว</span>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════
+     PART 1: บันทึกรับ-จ่าย
+     ═══════════════════════════════════════════ -->
+<div class="section-title">📝 ส่วนที่ 1 — บันทึกรับ-จ่ายรายวัน</div>
+
+<!-- ขั้น 1 -->
+<div class="step">
+  <div class="num">1</div>
+  <div class="body">
+    <h2>เข้าเมนู "รับ-จ่ายรายวัน"</h2>
+    <p class="do">กด <b>ระบบบัญชี</b> บนแถบเมนูด้านซ้าย → เลือก <b>รับ-จ่ายรายวัน</b></p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: แถบ subnav บัญชี ที่ไฮไลต์ปุ่ม "รับ-จ่ายรายวัน"</span>
+    </div>
+    <p class="see">จะเห็น: <b>ฟอร์มบันทึกรับ-จ่าย</b> ด้านบน + <b>ประวัติรายการ</b> ด้านล่าง</p>
+  </div>
+</div>
+
+<!-- ขั้น 2 -->
+<div class="step">
+  <div class="num">2</div>
+  <div class="body">
+    <h2>เลือกศูนย์และวันที่</h2>
+    <p class="do">ด้านบนฟอร์ม: เลือก <b>ศูนย์/สาย</b> ของตัวเอง → กรอก <b>วันที่บันทึก</b></p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: dropdown เลือกศูนย์ + ช่องวันที่</span>
+    </div>
+    <div class="note">ถ้าไม่เลือกศูนย์ ระบบจะไม่ให้บันทึก</div>
+  </div>
+</div>
+
+<!-- ขั้น 3 -->
+<div class="step">
+  <div class="num">3</div>
+  <div class="body">
+    <h2>เพิ่มรายการรับ (ถ้ามี)</h2>
+    <p class="do">กด <b>+ เพิ่มรายรับ</b> → กรอก หมวดรายรับ / รายละเอียด / ยอดเงิน</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: ส่วนตารางรายรับ พร้อมช่องกรอกข้อมูล</span>
+    </div>
+    <p class="see">รายละเอียดที่เคยพิมพ์ไว้แล้ว: <b>ระบบจำ</b> และ auto-fill หมวดบัญชีให้อัตโนมัติ</p>
+  </div>
+</div>
+
+<!-- ขั้น 4 -->
+<div class="step">
+  <div class="num">4</div>
+  <div class="body">
+    <h2>เพิ่มรายการจ่าย (ถ้ามี)</h2>
+    <p class="do">กด <b>+ เพิ่มรายจ่าย</b> → กรอก ประเภท / รายละเอียด / ยอดเงิน / ผู้รับเงิน</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: ส่วนตารางรายจ่าย</span>
+    </div>
+    <p class="see">ช่อง <b>ภงด.หัก ณ ที่จ่าย</b>: กรอกเฉพาะกรณีที่หักภาษีจ่าย ถ้าไม่มีให้ปล่อยว่าง</p>
+  </div>
+</div>
+
+<!-- ขั้น 5 -->
+<div class="step">
+  <div class="num green">5</div>
+  <div class="body">
+    <h2>กดบันทึก</h2>
+    <p class="do">กดปุ่ม <span class="btn-mock btn-blue">💾 บันทึก</span> ที่ด้านล่างฟอร์ม</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: ปุ่มบันทึกและข้อความ "บันทึกสำเร็จ"</span>
+    </div>
+    <p class="see">หลังบันทึก: รายการปรากฏในตารางประวัติ พร้อม badge <span class="st-draft">✏️ ร่าง</span></p>
+    <div class="tip">รายการใหม่ทุกใบจะเริ่มเป็น <b>"ร่าง"</b> เสมอ — ยังแก้ไขหรือลบได้จนกว่าจะส่งให้บัญชี</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════
+     PART 2: ส่งให้บัญชี
+     ═══════════════════════════════════════════ -->
+<div class="section-title">📤 ส่วนที่ 2 — ส่งให้บัญชีตรวจ</div>
+
+<!-- ขั้น 6 -->
+<div class="step">
+  <div class="num">6</div>
+  <div class="body">
+    <h2>หารายการที่ต้องการส่ง</h2>
+    <p class="do">เลื่อนลงมาที่ <b>ตารางประวัติรายการ</b> → หาแถวที่มี badge <span class="st-draft">✏️ ร่าง</span></p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: ตารางประวัติ แถวสถานะ "ร่าง" พร้อมปุ่มต่างๆ</span>
+    </div>
+    <p class="see">แต่ละแถวมีปุ่ม: <span class="btn-mock btn-green" style="font-size:.8rem;padding:.2rem .6rem;">✈️ ส่งให้บัญชี</span> <span class="btn-mock btn-blue" style="font-size:.8rem;padding:.2rem .6rem;">✏️ แก้ไข</span> <span class="btn-mock" style="background:#dc2626;color:#fff;font-size:.8rem;padding:.2rem .6rem;">🗑 ลบ</span></p>
+  </div>
+</div>
+
+<!-- ขั้น 7 -->
+<div class="step">
+  <div class="num green">7</div>
+  <div class="body">
+    <h2>กดปุ่ม "ส่งให้บัญชี"</h2>
+    <p class="do">กดปุ่ม <span class="btn-mock btn-green">✈️ ส่งให้บัญชี</span> บนแถวนั้น → ยืนยันในกล่อง dialog</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: badge เปลี่ยนจาก "ร่าง" เป็น "ส่งแล้ว" ปุ่มแก้ไข/ลบหาย</span>
+    </div>
+    <p class="see">หลังส่ง: badge เปลี่ยนเป็น <span class="st-submitted">✅ ส่งแล้ว</span></p>
+    <p class="see">ปุ่ม <b>"แก้ไข"</b> และ <b>"ลบ"</b> <b>หายไป</b> — ข้อมูลถูกล็อก รอบัญชีตรวจ</p>
+    <div class="warn"><b>⚠️ หลังส่งแล้วแก้ไขเองไม่ได้</b> — ถ้าต้องการแก้ต้องรอให้บัญชีดึงกลับก่อน</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════
+     PART 3: ติดตามสถานะ
+     ═══════════════════════════════════════════ -->
+<div class="section-title">👀 ส่วนที่ 3 — ติดตามสถานะและแก้ไขที่ดึงกลับ</div>
+
+<!-- ขั้น 8 -->
+<div class="step">
+  <div class="num">8</div>
+  <div class="body">
+    <h2>ดูสถานะรายการ</h2>
+    <p class="do">เข้า <b>รับ-จ่ายรายวัน</b> → ดูตารางประวัติรายการ</p>
+    <table class="simple-table">
+      <thead><tr><th>Badge ที่เห็น</th><th>ความหมาย</th><th>ต้องทำอะไร</th></tr></thead>
+      <tbody>
+        <tr><td><span class="st-draft">✏️ ร่าง</span></td><td>ยังไม่ได้ส่ง</td><td>ตรวจสอบแล้ว → กด "ส่งให้บัญชี"</td></tr>
+        <tr><td><span class="st-submitted">✅ ส่งแล้ว</span></td><td>รอบัญชีตรวจ</td><td>รอ — ไม่ต้องทำอะไร</td></tr>
+        <tr><td><span class="st-returned">↩️ ดึงกลับ</span></td><td>บัญชีพบปัญหา</td><td>อ่านเหตุผล → แก้ไข → ส่งใหม่</td></tr>
+        <tr><td><span class="st-closed">🔒 ปิดยอด</span></td><td>ผ่านการตรวจ เสร็จสิ้น</td><td>ไม่ต้องทำอะไร</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ขั้น 9 -->
+<div class="step">
+  <div class="num orange">9</div>
+  <div class="body">
+    <h2>กรณีถูก "ดึงกลับ" — แก้ไขและส่งใหม่</h2>
+    <p class="see">ในแถวที่ badge เป็น <span class="st-returned">↩️ ดึงกลับ</span> จะมี <b>เหตุผลที่บัญชีระบุ</b> ด้านล่าง badge</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: แถว "ดึงกลับ" พร้อมข้อความเหตุผล + ปุ่ม "ส่งใหม่"</span>
+    </div>
+    <p class="do"><strong>ขั้นตอน:</strong></p>
+    <ol style="padding-left:1.2rem;font-size:.95rem;line-height:1.8;">
+      <li>อ่านเหตุผลที่บัญชีระบุ</li>
+      <li>กดปุ่ม <span class="btn-mock btn-blue" style="font-size:.8rem;padding:.15rem .55rem;">✏️ แก้ไข</span> → แก้ไขข้อมูล → กดบันทึก</li>
+      <li>กดปุ่ม <span class="btn-mock btn-green" style="font-size:.8rem;padding:.15rem .55rem;">✈️ ส่งใหม่</span></li>
+    </ol>
+    <p class="see" style="margin-top:.5rem;">Badge จะกลับเป็น <span class="st-submitted">✅ ส่งแล้ว</span> อีกครั้ง</p>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- ═══════════════════════════════════════════
+     PART 4: นำเข้าไฟล์ Quickwin (ย่อ)
+     ═══════════════════════════════════════════ -->
+<div class="section-title">📂 ส่วนที่ 4 — นำเข้าไฟล์ Quickwin (ทำแทนการกรอกมือ)</div>
+
+<div class="step">
+  <div class="num">10</div>
+  <div class="body">
+    <h2>เข้าเมนู "นำเข้าไฟล์"</h2>
+    <p class="do">แถบบัญชี → <b>นำเข้าไฟล์</b> → เลือกไฟล์ .xlsx จาก Quickwin → กดอัปโหลด</p>
+    <div class="shot">
+      <span>📸 ใส่ภาพหน้าจอ: หน้านำเข้าไฟล์ พร้อม preview รายการ</span>
+    </div>
+    <p class="see">ระบบจะ preview รายการก่อน → ตรวจสอบความถูกต้อง → กด <b>นำเข้า</b></p>
+    <p class="see">รายการที่นำเข้าจะสร้างเป็น <span class="st-draft">✏️ ร่าง</span> อัตโนมัติ (ยังไม่ส่งบัญชี)</p>
+    <div class="note">ดูรายละเอียดเพิ่มเติมได้ที่ <b>คู่มือนำเข้าไฟล์ Quickwin</b> (เอกสารแยก)</div>
+  </div>
+</div>
+
+<hr class="divider">
+
+<!-- คำถามที่พบบ่อย -->
+<div class="section-title">❓ คำถามที่พบบ่อย</div>
+<table class="simple-table">
+  <thead><tr><th>ปัญหา</th><th>วิธีแก้</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>กดบันทึกแล้ว ขึ้น "ไม่ถูกต้อง กรุณาลองใหม่"</td>
+      <td>Session หมดอายุ — รีเฟรชหน้าและล็อกอินใหม่</td>
+    </tr>
+    <tr>
+      <td>ไม่เห็นปุ่ม "แก้ไข" หรือ "ลบ"</td>
+      <td>รายการถูกส่งให้บัญชีแล้ว — ต้องให้บัญชีดึงกลับก่อน</td>
+    </tr>
+    <tr>
+      <td>ต้องการดูยอดรวมของเดือน</td>
+      <td>ใช้ตัวกรอง "จากวันที่ / ถึงวันที่" ในหน้ารับ-จ่ายรายวัน</td>
+    </tr>
+    <tr>
+      <td>บันทึกซ้ำกับที่นำเข้าไฟล์ไปแล้ว</td>
+      <td>ระบบตรวจวันที่+ศูนย์ซ้ำอัตโนมัติ — ถ้ายังผ่านให้ลบรายการที่ซ้ำออก</td>
+    </tr>
+    <tr>
+      <td>ลืมว่าส่งบัญชีแล้วหรือยัง</td>
+      <td>ดู badge สถานะ ถ้าเป็น "ส่งแล้ว" หรือ "ปิดยอด" แปลว่าส่งแล้ว</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="foot">
+  BS Express · ระบบบัญชี · คู่มือพนักงานสาขา<br>
+  อัปเดตล่าสุด: 11/06/2569 — ใช้คู่มือนี้ร่วมกับ "คู่มือนำเข้าไฟล์ Quickwin"
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รับ-จ่ายรายวัน</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f1f5f9; color: #1e293b; font-size: 13px; }
+
+/* ── Topbar ── */
+.topbar {
+  background: #fff; border-bottom: 1px solid #e2e8f0;
+  padding: 12px 20px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 200; box-shadow: 0 1px 4px rgba(0,0,0,.07);
+}
+.topbar-left h1 { font-size: 17px; font-weight: 700; color: #0f4c75; line-height: 1.2; }
+.topbar-left .sub { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+.topbar-right { display: flex; gap: 8px; align-items: center; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 14px; border-radius: 7px; border: none;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  white-space: nowrap; transition: opacity .15s;
+}
+.btn:hover { opacity: .82; }
+.btn-primary { background: #0f4c75; color: #fff; }
+.btn-outline  { background: #fff; color: #0f4c75; border: 1.5px solid #0f4c75; }
+.btn-green    { background: #16a34a; color: #fff; }
+.btn-red      { background: #dc2626; color: #fff; }
+.btn-ghost    { background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; }
+
+/* ── Summary Cards ── */
+.cards { display: grid; grid-template-columns: repeat(6,1fr); gap: 10px; padding: 14px 20px 0; }
+.card {
+  background: #fff; border-radius: 10px; padding: 12px 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05); border-top: 3px solid transparent;
+}
+.card.c-green  { border-color: #16a34a; }
+.card.c-red    { border-color: #dc2626; }
+.card.c-blue   { border-color: #2563eb; }
+.card.c-orange { border-color: #ea580c; }
+.card.c-purple { border-color: #7c3aed; }
+.card.c-gray   { border-color: #94a3b8; }
+.card-label { font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+.card-val   { font-size: 19px; font-weight: 800; margin-top: 3px; line-height: 1; }
+.card-unit  { font-size: 10px; color: #cbd5e1; margin-top: 1px; }
+.c-green  .card-val { color: #16a34a; }
+.c-red    .card-val { color: #dc2626; }
+.c-blue   .card-val { color: #2563eb; }
+.c-orange .card-val { color: #ea580c; }
+.c-purple .card-val { color: #7c3aed; }
+.c-gray   .card-val { color: #64748b; }
+
+/* ── Filter Bar ── */
+.filter-bar {
+  background: #fff; border-bottom: 1px solid #e2e8f0;
+  padding: 10px 20px; display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap;
+  margin-top: 10px;
+}
+.fg { display: flex; flex-direction: column; gap: 3px; }
+.fg label { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .3px; }
+.fg input, .fg select {
+  border: 1.5px solid #e2e8f0; border-radius: 6px; padding: 6px 10px;
+  font-size: 12px; background: #fff; color: #1e293b; outline: none;
+  height: 32px; min-width: 120px;
+}
+.fg input:focus, .fg select:focus { border-color: #0f4c75; }
+.fg.fg-wide input { min-width: 200px; }
+.filter-divider { width: 1px; background: #e2e8f0; height: 32px; align-self: flex-end; }
+
+/* ── Tabs ── */
+.tabs { display: flex; padding: 0 20px; border-bottom: 2px solid #e2e8f0; background: #fff; }
+.tab {
+  padding: 9px 16px; font-size: 12px; font-weight: 600; cursor: pointer;
+  color: #64748b; border-bottom: 2px solid transparent; margin-bottom: -2px;
+  display: flex; align-items: center; gap: 5px;
+}
+.tab:hover { color: #334155; }
+.tab.active { color: #0f4c75; border-color: #0f4c75; }
+.badge {
+  background: #e2e8f0; color: #475569; border-radius: 99px;
+  padding: 1px 6px; font-size: 10px; font-weight: 700;
+}
+.tab.active .badge { background: #dbeafe; color: #1d4ed8; }
+
+/* ── Content ── */
+.content { padding: 14px 20px 90px; }
+
+/* ── Day Block ── */
+.day-block { margin-bottom: 18px; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+
+.day-header {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-bottom: none;
+  padding: 9px 14px; gap: 12px;
+}
+.day-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.day-date { font-weight: 700; font-size: 13px; color: #0f4c75; }
+
+.collapse-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 6px; border: 1.5px solid #e2e8f0;
+  background: #fff; cursor: pointer; color: #64748b; font-size: 11px;
+  transition: all .2s; flex-shrink: 0;
+}
+.collapse-btn:hover { background: #f1f5f9; border-color: #0f4c75; color: #0f4c75; }
+.collapse-btn.collapsed { background: #f1f5f9; }
+
+.tbl-wrap { transition: all .2s; }
+.tbl-wrap.hidden { display: none; }
+.day-count { background: #dbeafe; color: #1d4ed8; border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+.slip-status-ok   { background: #dcfce7; color: #15803d; border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+.slip-status-warn { background: #fef9c3; color: #a16207; border-radius: 99px; padding: 1px 9px; font-size: 11px; font-weight: 600; }
+
+.day-summary { display: flex; gap: 16px; white-space: nowrap; }
+.day-summary .ds { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+.ds.in  { color: #16a34a; }
+.ds.out { color: #dc2626; }
+.ds.net { color: #2563eb; }
+.ds .ds-sep { color: #cbd5e1; font-weight: 400; margin: 0 2px; }
+
+/* ── Table wrapper — horizontal scroll ── */
+.tbl-wrap { overflow-x: auto; border: 1px solid #e2e8f0; border-top: none; border-radius: 0 0 10px 10px; background: #fff; }
+
+table { width: 100%; border-collapse: collapse; min-width: 900px; }
+
+/* Column group headers */
+thead tr.group-row th {
+  font-size: 10px; font-weight: 700; text-align: center; padding: 5px 8px;
+  border-bottom: 1px solid #e2e8f0; letter-spacing: .3px; text-transform: uppercase;
+}
+.grp-info   { background: #f0f9ff; color: #0369a1; border-right: 2px solid #bae6fd; }
+.grp-amount { background: #fdf4ff; color: #7e22ce; border-right: 2px solid #e9d5ff; }
+.grp-channel{ background: #f0fdf4; color: #15803d; border-right: 2px solid #bbf7d0; }
+.grp-manage { background: #f8fafc; color: #475569; }
+
+/* Data headers */
+thead tr.col-row th {
+  background: #f8fafc; font-size: 11px; font-weight: 700; color: #475569;
+  padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 2px solid #e2e8f0;
+}
+thead tr.col-row th.left   { text-align: left; }
+thead tr.col-row th.center { text-align: center; }
+thead tr.col-row th.th-dest{ color: #0f4c75; }
+thead tr.col-row th.th-orig{ color: #7c3aed; }
+
+/* right-border on group last col */
+.grp-border-r { border-right: 2px solid #e2e8f0 !important; }
+
+tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f8fafc; }
+tbody td { padding: 8px 10px; font-size: 12px; text-align: right; vertical-align: middle; }
+tbody td.left   { text-align: left; }
+tbody td.center { text-align: center; }
+tbody td.bdr    { border-right: 2px solid #f1f5f9; }
+
+.row-in  td:first-child { border-left: 3px solid #16a34a; }
+.row-out td:first-child { border-left: 3px solid #dc2626; }
+
+/* badges */
+.tbadge { display: inline-flex; align-items: center; border-radius: 5px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
+.tbadge-in     { background: #dcfce7; color: #15803d; }
+.tbadge-out    { background: #fee2e2; color: #b91c1c; }
+.tbadge-done   { background: #dcfce7; color: #15803d; }
+.tbadge-draft  { background: #fef9c3; color: #a16207; }
+.tbadge-cancel { background: #fee2e2; color: #b91c1c; }
+
+.chip { display: inline-flex; align-items: center; border-radius: 99px; padding: 2px 8px; font-size: 10px; font-weight: 700; }
+.chip-cash { background: #dcfce7; color: #15803d; }
+.chip-trf  { background: #dbeafe; color: #1d4ed8; }
+
+/* value colors */
+.v-in   { color: #16a34a; font-weight: 700; }
+.v-out  { color: #dc2626; font-weight: 700; }
+.v-orig { color: #0f4c75; font-weight: 700; }
+.v-dest { color: #7c3aed; font-weight: 700; }
+.v-dim  { color: #cbd5e1; }
+.v-pos  { color: #2563eb; font-weight: 800; }
+
+/* action buttons */
+.act { display: flex; gap: 3px; justify-content: center; align-items: center; }
+.act button { border: none; background: none; cursor: pointer; padding: 4px 5px; border-radius: 5px; font-size: 13px; line-height: 1; }
+.act button:hover { background: #f1f5f9; }
+
+/* tfoot */
+tfoot tr { border-top: 2px solid #e2e8f0; }
+tfoot td { background: #f8fafc; font-weight: 700; padding: 9px 10px; font-size: 12px; text-align: right; }
+tfoot td.left { text-align: left; color: #64748b; font-size: 11px; }
+
+/* ── Slip cell ── */
+.slip-empty {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1.5px dashed #cbd5e1; border-radius: 6px;
+  padding: 3px 9px; font-size: 11px; color: #94a3b8;
+  background: none; cursor: pointer; white-space: nowrap;
+  transition: all .15s;
+}
+.slip-empty:hover { border-color: #0f4c75; color: #0f4c75; background: #eff6ff; }
+
+.slip-done {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #f0fdf4; border: 1.5px solid #86efac;
+  border-radius: 6px; padding: 2px 7px; cursor: pointer; white-space: nowrap;
+}
+.slip-done img { width: 28px; height: 28px; object-fit: cover; border-radius: 3px; border: 1px solid #d1fae5; }
+.slip-done .sname { font-size: 10px; color: #15803d; font-weight: 600; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+.slip-del { border: none; background: none; font-size: 10px; color: #dc2626; cursor: pointer; padding: 1px 3px; border-radius: 3px; }
+.slip-del:hover { background: #fee2e2; }
+
+/* ── Modal ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(15,18,30,.5); backdrop-filter: blur(4px);
+  z-index: 999; align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box { background: #fff; border-radius: 14px; width: 460px; max-width: 95vw; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,.2); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+.modal-head h3 { font-size: 14px; font-weight: 700; color: #0f4c75; }
+.modal-close { border: none; background: none; font-size: 17px; cursor: pointer; color: #94a3b8; padding: 3px 7px; border-radius: 5px; }
+.modal-close:hover { background: #f1f5f9; color: #475569; }
+.modal-body { padding: 16px; }
+.modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 11px 16px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+
+.drop-zone {
+  border: 2px dashed #cbd5e1; border-radius: 10px; padding: 32px 20px; text-align: center;
+  cursor: pointer; background: #f8fafc; transition: all .2s;
+}
+.drop-zone:hover, .drop-zone.over { border-color: #0f4c75; background: #eff6ff; }
+.drop-zone .dz-icon  { font-size: 32px; margin-bottom: 8px; }
+.drop-zone .dz-title { font-size: 13px; font-weight: 700; color: #334155; }
+.drop-zone .dz-sub   { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+.drop-zone input[type=file] { display: none; }
+
+.preview-wrap { display: none; flex-direction: column; align-items: center; gap: 10px; }
+.preview-wrap.show { display: flex; }
+.preview-wrap img { max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid #e2e8f0; }
+.preview-fname { font-size: 11px; color: #64748b; }
+
+/* ── Bottom bar ── */
+.bottombar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #fff; border-top: 1px solid #e2e8f0;
+  padding: 10px 20px; display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 -2px 10px rgba(0,0,0,.06); z-index: 100;
+}
+.bb-totals { display: flex; gap: 6px; }
+.bb-item {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0 14px; border-right: 1px solid #f1f5f9;
+}
+.bb-item:last-child { border-right: none; }
+.bb-label { font-size: 10px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+.bb-val   { font-size: 15px; font-weight: 800; margin-top: 1px; }
+.bb-actions { display: flex; gap: 8px; }
+
+@media(max-width:1100px){ .cards { grid-template-columns: repeat(3,1fr); } }
+</style>
+</head>
+<body>
+
+<!-- ── Modal ── -->
+<div class="modal-overlay" id="slipModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">📎 แนบสลิป</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="drop-zone" id="dropZone"
+           onclick="document.getElementById('fileInput').click()"
+           ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <div class="dz-icon">🖼️</div>
+        <div class="dz-title">คลิกหรือลากไฟล์มาวาง</div>
+        <div class="dz-sub">รองรับ JPG, PNG, PDF · ไม่เกิน 10 MB</div>
+        <input type="file" id="fileInput" accept="image/*,.pdf" onchange="onFileSelect(event)">
+      </div>
+      <div class="preview-wrap" id="previewWrap">
+        <img id="previewImg" src="" alt="">
+        <div class="preview-fname" id="previewName"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="clearPreview()">🗑️ ลบสลิป</button>
+      <button class="btn btn-primary" onclick="saveSlip()">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Topbar ── -->
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>รับ-จ่ายรายวัน</h1>
+    <div class="sub">บันทึกรายรับและรายจ่ายประจำวัน · 22/05/2567</div>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-ghost">📤 ส่งออก Excel</button>
+    <button class="btn btn-red">➕ บันทึกจ่าย</button>
+    <button class="btn btn-green">➕ บันทึกรับ</button>
+  </div>
+</div>
+
+<!-- ── Cards ── -->
+<div class="cards">
+  <div class="card c-green"><div class="card-label">รับรวม</div><div class="card-val">9,153</div><div class="card-unit">บาท</div></div>
+  <div class="card c-red"><div class="card-label">จ่ายรวม</div><div class="card-val">2,400</div><div class="card-unit">บาท</div></div>
+  <div class="card c-blue"><div class="card-label">คงเหลือสุทธิ</div><div class="card-val">6,753</div><div class="card-unit">บาท</div></div>
+  <div class="card c-orange"><div class="card-label">รับเงินสด</div><div class="card-val">4,783</div><div class="card-unit">บาท</div></div>
+  <div class="card c-purple"><div class="card-label">โอนบัญชี</div><div class="card-val">850</div><div class="card-unit">บาท</div></div>
+  <div class="card c-gray"><div class="card-label">รายการทั้งหมด</div><div class="card-val">15</div><div class="card-unit">รายการ</div></div>
+</div>
+
+<!-- ── Filter Bar ── -->
+<div class="filter-bar">
+  <div class="fg">
+    <label>ช่วงวันที่</label>
+    <input type="text" value="05/22/2024 – 05/22/2024" style="min-width:170px">
+  </div>
+  <div class="fg fg-wide">
+    <label>ค้นหา</label>
+    <input type="text" placeholder="🔍 ลูกค้า, รายละเอียด, เลข DC…">
+  </div>
+  <div class="fg">
+    <label>ประเภท</label>
+    <select><option>ทั้งหมด</option><option>รับเงิน</option><option>จ่ายเงิน</option></select>
+  </div>
+  <div class="fg">
+    <label>ลูกค้าบัญชี</label>
+    <select><option>ทั้งหมด</option></select>
+  </div>
+  <div class="fg">
+    <label>ช่องทาง</label>
+    <select><option>ทั้งหมด</option><option>เงินสด</option><option>โอนบัญชี</option></select>
+  </div>
+  <div class="filter-divider"></div>
+  <div class="fg">
+    <label>สลิป</label>
+    <select><option>ทั้งหมด</option><option>มีสลิป</option><option>ยังไม่มีสลิป</option></select>
+  </div>
+  <button class="btn btn-primary" style="height:32px;padding:0 16px">ค้นหา</button>
+  <button class="btn btn-ghost" style="height:32px;padding:0 12px">ล้าง</button>
+</div>
+
+<!-- ── Tabs ── -->
+<div class="tabs">
+  <div class="tab active">ทั้งหมด <span class="badge">15</span></div>
+  <div class="tab">สาขาสาย 5 <span class="badge">4</span></div>
+  <div class="tab">สาขาสาย 3 <span class="badge">3</span></div>
+  <div class="tab">สาขาใต้ด่วน <span class="badge">3</span></div>
+  <div class="tab">สาขาเครือข่าย <span class="badge">3</span></div>
+  <div class="tab">สาขางานเข้ารับ <span class="badge">2</span></div>
+</div>
+
+<!-- ── Content ── -->
+<div class="content">
+
+  <!-- ════ DAY 1 ════ -->
+  <div class="day-block">
+    <div class="day-header">
+      <div class="day-left">
+        <button class="collapse-btn" onclick="toggleDay(this)" title="พับ/ขยาย">▼</button>
+        <span class="day-date">📅 วันพุธที่ 22 พฤษภาคม 2567</span>
+        <span class="day-count">5 รายการ</span>
+        <span class="slip-status-ok">✅ สลิป 2/5</span>
+      </div>
+      <div class="day-summary">
+        <span class="ds in">▲ รับ<span class="ds-sep">|</span>9,153.00</span>
+        <span class="ds out">▼ จ่าย<span class="ds-sep">|</span>1,200.00</span>
+        <span class="ds net">= คงเหลือ 7,953.00 บาท</span>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+    <table>
+      <thead>
+        <!-- กลุ่ม header -->
+        <tr class="group-row">
+          <th class="grp-info" colspan="4">ข้อมูลรายการ</th>
+          <th class="grp-amount" colspan="5">ยอดคำนวณ</th>
+          <th class="grp-channel" colspan="3">ช่องทางรับเงิน</th>
+          <th class="grp-manage" colspan="2">จัดการ</th>
+        </tr>
+        <!-- คอลัมน์ -->
+        <tr class="col-row">
+          <th class="left" style="width:32px">#</th>
+          <th class="left" style="width:52px">ประเภท</th>
+          <th class="left" style="min-width:160px">หมวดบัญชี / รายละเอียด</th>
+          <th class="left grp-border-r" style="min-width:130px">ลูกค้า</th>
+          <th style="width:90px">ยอดในระบบ</th>
+          <th class="th-dest" style="width:100px">รับต้นทาง</th>
+          <th class="th-orig" style="width:100px">รับปลายทาง</th>
+          <th style="width:90px">รับเงินสด</th>
+          <th class="grp-border-r" style="width:80px">โอนบัญชี</th>
+          <th style="width:70px">เครดิต</th>
+          <th style="width:70px">ช่องทาง</th>
+          <th class="center grp-border-r" style="min-width:110px">สลิป</th>
+          <th style="width:80px">สถานะ</th>
+          <th class="center" style="width:64px">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- row 1 มีสลิป -->
+        <tr class="row-in">
+          <td class="left">1</td>
+          <td class="left"><span class="tbadge tbadge-in">รับ</span></td>
+          <td class="left">ศูนย์รับเครื่องว่างบน<br><small style="color:#94a3b8">DC0007</small></td>
+          <td class="left bdr">DC0007 – ศูนย์รับ…</td>
+          <td>3,570.00</td>
+          <td class="v-dest">2,680.00</td>
+          <td class="v-orig">890.00</td>
+          <td class="v-in">3,570.00</td>
+          <td class="bdr">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-cash">เงินสด</span></td>
+          <td class="center bdr">
+            <div class="slip-done" onclick="openModal('DC0007',true)">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23bfdbfe' rx='3'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='14'%3E🧾%3C/text%3E%3C/svg%3E" alt="">
+              <span class="sname">สลิป.jpg</span>
+              <button class="slip-del" onclick="event.stopPropagation();removeSlip(this)">✕</button>
+            </div>
+          </td>
+          <td><span class="tbadge tbadge-done">แบบแล้ว</span></td>
+          <td class="act"><button title="แก้ไข">✏️</button><button title="ลบ">🗑️</button></td>
+        </tr>
+
+        <!-- row 2 มีสลิป -->
+        <tr class="row-in">
+          <td class="left">2</td>
+          <td class="left"><span class="tbadge tbadge-in">รับ</span></td>
+          <td class="left">มะม่วงบนส่ง สาย4<br><small style="color:#94a3b8">DC0010</small></td>
+          <td class="left bdr">DC0010 – มะม่วง…</td>
+          <td>1,040.00</td>
+          <td class="v-dest">100.00</td>
+          <td class="v-orig">940.00</td>
+          <td class="v-in">940.00</td>
+          <td class="bdr">100.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-trf">โอน</span></td>
+          <td class="center bdr">
+            <div class="slip-done" onclick="openModal('DC0010',true)">
+              <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Crect width='28' height='28' fill='%23bfdbfe' rx='3'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='14'%3E🧾%3C/text%3E%3C/svg%3E" alt="">
+              <span class="sname">โอน_DC0010.jpg</span>
+              <button class="slip-del" onclick="event.stopPropagation();removeSlip(this)">✕</button>
+            </div>
+          </td>
+          <td><span class="tbadge tbadge-done">แบบแล้ว</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+
+        <!-- row 3 ไม่มีสลิป -->
+        <tr class="row-in">
+          <td class="left">3</td>
+          <td class="left"><span class="tbadge tbadge-in">รับ</span></td>
+          <td class="left">ค่าขนส่ง จิง</td>
+          <td class="left bdr">ไม่ระบุลูกค้า</td>
+          <td>640.00</td>
+          <td class="v-dest">640.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-in">0.00</td>
+          <td class="bdr">640.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-trf">โอน</span></td>
+          <td class="center bdr">
+            <button class="slip-empty" onclick="openModal('ค่าขนส่ง จิง',false)">📎 แนบสลิป</button>
+          </td>
+          <td><span class="tbadge tbadge-draft">ยังไม่แบบ</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+
+        <!-- row 4 จ่าย -->
+        <tr class="row-out">
+          <td class="left">4</td>
+          <td class="left"><span class="tbadge tbadge-out">จ่าย</span></td>
+          <td class="left">ค่าน้ำมันรถ</td>
+          <td class="left bdr">—</td>
+          <td class="v-out">800.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-out">800.00</td>
+          <td class="bdr">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-cash">เงินสด</span></td>
+          <td class="center bdr">
+            <button class="slip-empty" onclick="openModal('ค่าน้ำมันรถ',false)">📎 แนบสลิป</button>
+          </td>
+          <td><span class="tbadge tbadge-done">บันทึกแล้ว</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+
+        <!-- row 5 จ่าย -->
+        <tr class="row-out">
+          <td class="left">5</td>
+          <td class="left"><span class="tbadge tbadge-out">จ่าย</span></td>
+          <td class="left">ค่าเช่าออฟฟิศ</td>
+          <td class="left bdr">—</td>
+          <td class="v-out">400.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-out">400.00</td>
+          <td class="bdr">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-cash">เงินสด</span></td>
+          <td class="center bdr">
+            <button class="slip-empty" onclick="openModal('ค่าเช่าออฟฟิศ',false)">📎 แนบสลิป</button>
+          </td>
+          <td><span class="tbadge tbadge-done">บันทึกแล้ว</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="left" colspan="4">รวมวันที่ 22/05/2567</td>
+          <td>10,690.00</td>
+          <td class="v-dest">4,620.00</td>
+          <td class="v-orig">1,830.00</td>
+          <td class="v-in">9,153.00</td>
+          <td>740.00</td>
+          <td class="v-dim">0.00</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+  </div>
+
+  <!-- ════ DAY 2 ════ -->
+  <div class="day-block">
+    <div class="day-header">
+      <div class="day-left">
+        <button class="collapse-btn" onclick="toggleDay(this)" title="พับ/ขยาย">▼</button>
+        <span class="day-date">📅 วันอังคารที่ 21 พฤษภาคม 2567</span>
+        <span class="day-count">2 รายการ</span>
+        <span class="slip-status-warn">⚠ สลิป 0/2</span>
+      </div>
+      <div class="day-summary">
+        <span class="ds in">▲ รับ<span class="ds-sep">|</span>5,200.00</span>
+        <span class="ds out">▼ จ่าย<span class="ds-sep">|</span>3,100.00</span>
+        <span class="ds net">= คงเหลือ 2,100.00 บาท</span>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr class="group-row">
+          <th class="grp-info" colspan="4">ข้อมูลรายการ</th>
+          <th class="grp-amount" colspan="5">ยอดคำนวณ</th>
+          <th class="grp-channel" colspan="3">ช่องทางรับเงิน</th>
+          <th class="grp-manage" colspan="2">จัดการ</th>
+        </tr>
+        <tr class="col-row">
+          <th class="left" style="width:32px">#</th>
+          <th class="left" style="width:52px">ประเภท</th>
+          <th class="left" style="min-width:160px">หมวดบัญชี / รายละเอียด</th>
+          <th class="left grp-border-r" style="min-width:130px">ลูกค้า</th>
+          <th style="width:90px">ยอดในระบบ</th>
+          <th class="th-dest" style="width:100px">รับต้นทาง</th>
+          <th class="th-orig" style="width:100px">รับปลายทาง</th>
+          <th style="width:90px">รับเงินสด</th>
+          <th class="grp-border-r" style="width:80px">โอนบัญชี</th>
+          <th style="width:70px">เครดิต</th>
+          <th style="width:70px">ช่องทาง</th>
+          <th class="center grp-border-r" style="min-width:110px">สลิป</th>
+          <th style="width:80px">สถานะ</th>
+          <th class="center" style="width:64px">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="row-in">
+          <td class="left">1</td>
+          <td class="left"><span class="tbadge tbadge-in">รับ</span></td>
+          <td class="left">ขนส่งสาย5<br><small style="color:#94a3b8">DC0055</small></td>
+          <td class="left bdr">DC0055 – ลำพูน</td>
+          <td>2,800.00</td>
+          <td class="v-dest">2,800.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-in">2,800.00</td>
+          <td class="bdr">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-cash">เงินสด</span></td>
+          <td class="center bdr">
+            <button class="slip-empty" onclick="openModal('DC0055',false)">📎 แนบสลิป</button>
+          </td>
+          <td><span class="tbadge tbadge-done">แบบแล้ว</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+        <tr class="row-out">
+          <td class="left">2</td>
+          <td class="left"><span class="tbadge tbadge-out">จ่าย</span></td>
+          <td class="left">ค่าซ่อมรถ</td>
+          <td class="left bdr">—</td>
+          <td class="v-out">3,100.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-out">3,100.00</td>
+          <td class="bdr">0.00</td>
+          <td class="v-dim">0.00</td>
+          <td><span class="chip chip-cash">เงินสด</span></td>
+          <td class="center bdr">
+            <button class="slip-empty" onclick="openModal('ค่าซ่อมรถ',false)">📎 แนบสลิป</button>
+          </td>
+          <td><span class="tbadge tbadge-done">บันทึกแล้ว</span></td>
+          <td class="act"><button>✏️</button><button>🗑️</button></td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="left" colspan="4">รวมวันที่ 21/05/2567</td>
+          <td>5,900.00</td>
+          <td class="v-dest">2,800.00</td>
+          <td class="v-dim">0.00</td>
+          <td class="v-in">2,800.00</td>
+          <td>0.00</td>
+          <td class="v-dim">0.00</td>
+          <td colspan="4"></td>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+  </div>
+
+</div><!-- /content -->
+
+<!-- ── Bottom bar ── -->
+<div class="bottombar">
+  <div class="bb-totals">
+    <div class="bb-item"><span class="bb-label">รับรวม</span><span class="bb-val v-in">9,153.00</span></div>
+    <div class="bb-item"><span class="bb-label">จ่ายรวม</span><span class="bb-val v-out">2,400.00</span></div>
+    <div class="bb-item"><span class="bb-label">คงเหลือสุทธิ</span><span class="bb-val v-pos">6,753.00</span></div>
+    <div class="bb-item"><span class="bb-label">เงินสด</span><span class="bb-val" style="color:#ea580c">4,783.00</span></div>
+    <div class="bb-item"><span class="bb-label">โอนบัญชี</span><span class="bb-val" style="color:#7c3aed">850.00</span></div>
+  </div>
+  <div class="bb-actions">
+    <button class="btn btn-ghost">🖨️ พิมพ์</button>
+    <button class="btn btn-primary">💾 บันทึกทั้งหมด</button>
+  </div>
+</div>
+
+<script>
+function openModal(label, hasSlip) {
+  document.getElementById('modalTitle').textContent = '📎 แนบสลิป — ' + label;
+  const dz = document.getElementById('dropZone');
+  const pw = document.getElementById('previewWrap');
+  if (hasSlip) {
+    dz.style.display = 'none';
+    pw.classList.add('show');
+    document.getElementById('previewImg').src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='200'%3E%3Crect width='320' height='200' fill='%23bfdbfe' rx='10'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='52'%3E🧾%3C/text%3E%3C/svg%3E";
+    document.getElementById('previewName').textContent = label + '_slip.jpg';
+  } else {
+    dz.style.display = 'block';
+    pw.classList.remove('show');
+  }
+  document.getElementById('slipModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('slipModal').classList.remove('open');
+  clearPreview();
+}
+function clearPreview() {
+  document.getElementById('dropZone').style.display = 'block';
+  document.getElementById('previewWrap').classList.remove('show');
+  document.getElementById('previewImg').src = '';
+  document.getElementById('fileInput').value = '';
+}
+function onFileSelect(e) { if (e.target.files[0]) showPreview(e.target.files[0]); }
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('over'); }
+function onDragLeave()  { document.getElementById('dropZone').classList.remove('over'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('over');
+  if (e.dataTransfer.files[0]) showPreview(e.dataTransfer.files[0]);
+}
+function showPreview(file) {
+  document.getElementById('dropZone').style.display = 'none';
+  document.getElementById('previewWrap').classList.add('show');
+  document.getElementById('previewName').textContent = file.name;
+  const r = new FileReader();
+  r.onload = ev => { document.getElementById('previewImg').src = ev.target.result; };
+  r.readAsDataURL(file);
+}
+function saveSlip() { alert('✅ บันทึกสลิปสำเร็จ'); closeModal(); }
+function removeSlip(btn) {
+  if (!confirm('ลบสลิปนี้ใช่ไหม?')) return;
+  btn.closest('.slip-cell, td').innerHTML = '<button class="slip-empty" onclick="openModal(\'รายการ\',false)">📎 แนบสลิป</button>';
+}
+document.getElementById('slipModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+function toggleDay(btn) {
+  const dayBlock = btn.closest('.day-block');
+  const tblWrap  = dayBlock.querySelector('.tbl-wrap');
+  const isCollapsed = tblWrap.classList.toggle('hidden');
+  btn.textContent = isCollapsed ? '▶' : '▼';
+  btn.classList.toggle('collapsed', isCollapsed);
+  btn.title = isCollapsed ? 'ขยาย' : 'พับ';
+}
+</script>
+</body>
+</html>

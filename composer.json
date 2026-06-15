@@ -1,0 +1,7 @@
+{
+    "require": {
+        "phpoffice/phpspreadsheet": "^4.4",
+        "google/cloud-ai-platform": "^1.31",
+        "mpdf/mpdf": "^8.2"
+    }
+}

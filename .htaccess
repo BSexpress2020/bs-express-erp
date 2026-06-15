@@ -1,0 +1,16 @@
+# บล็อกการโหลดไฟล์ฐานข้อมูล/สำรอง/SQL ผ่านเว็บทั่วทั้งไซต์ (เผื่อไฟล์ที่วางผิดที่)
+<FilesMatch "\.(sqlite|sqlite3|db|sqbpro|sql|sqlite-journal|bak)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Enable mod_rewrite for pretty URLs
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ index.php [QSA,L]

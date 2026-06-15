@@ -1,0 +1,41 @@
+# Database files (CRITICAL: Do not upload databases containing real data)
+*.sqlite
+*.db
+*.sqbpro
+database/app_database.sqlite
+database/app_database.sqbpro
+database/database.db
+app_database-สำเนา.sqlite
+
+# Configuration & Secrets (CRITICAL: Do not upload API keys)
+includes/config.local.php
+.env
+
+# User Uploads (Slips, avatars, media)
+uploads/accounting/
+uploads/avatars/
+uploads/delivery_staff/
+uploads/marketing/
+uploads/posts/
+uploads/promotions/
+uploads/slips/
+uploads/temp/
+
+# PocketBase data and logs
+pocketbase/pb_data/
+pocketbase/pb_public/
+*.log
+tunnel.log
+
+# Dependencies
+vendor/
+node_modules/
+
+# Editor & OS settings
+.claude/
+.qodo/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
